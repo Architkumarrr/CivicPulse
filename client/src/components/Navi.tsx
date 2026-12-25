@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 
 export interface MoodConfig {
@@ -42,16 +42,24 @@ export default function Navi() {
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [blink, setBlink] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { userData } = useAuthStore();
   const m = MOODS[mood] || MOODS.happy;
 
   useEffect(() => {
-    const focusChatInput = () => inputRef.current?.focus();
-    window.addEventListener('toggle-navi', focusChatInput);
-    return () => window.removeEventListener('toggle-navi', focusChatInput);
+    const openChat = () => {
+      setIsOpen(true);
+      inputRef.current?.focus();
+    };
+    window.addEventListener('toggle-navi', openChat);
+    return () => window.removeEventListener('toggle-navi', openChat);
   }, []);
+
+  useEffect(() => {
+    if (isOpen) inputRef.current?.focus();
+  }, [isOpen]);
 
   // Auto blink
   useEffect(() => {
@@ -107,8 +115,27 @@ export default function Navi() {
     }
   };
 
+  if (!isOpen) {
+    return (
+      <motion.button
+        type="button"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        whileHover={{ scale: 1.06 }}
+        whileTap={{ scale: 0.94 }}
+        onClick={() => setIsOpen(true)}
+        aria-label="Open Navi chat"
+        aria-controls="navi-chat-panel"
+        className="fixed bottom-6 right-4 sm:right-6 z-50 w-16 h-16 rounded-full flex items-center justify-center bg-[#0c2217] border border-[#1D9E75]/45 shadow-lg shadow-[#1D9E75]/20 hover:border-[#00FF88]/70 transition-colors"
+      >
+        <NaviSVG mood={mood} blink={blink} size={52} />
+      </motion.button>
+    );
+  }
+
   return (
     <motion.aside
+      id="navi-chat-panel"
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       className="fixed bottom-6 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-80 glass-strong rounded-3xl overflow-hidden border border-[#1D9E75]/35 shadow-2xl"
@@ -125,6 +152,14 @@ export default function Navi() {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setIsOpen(false)}
+          aria-label="Close Navi chat"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-[#1D9E75]/15 transition-colors"
+        >
+          <X size={16} />
+        </button>
       </div>
 
       <div className="h-60 overflow-y-auto p-4 flex flex-col gap-3">
